@@ -1,0 +1,114 @@
+---
+// Take-a-shot: one hidden 3-cell ship on an 8×8 grid. A teaser for the real game,
+// and the site's only client JS. Without JS the buttons simply do nothing.
+const cells = Array.from({ length: 64 }, (_, i) => ({ i, r: Math.floor(i / 8) + 1, c: (i % 8) + 1 }));
+---
+
+<div class="shot" data-shotboard>
+	<p class="label">Take a shot · one ship, 3 cells · shots <span data-count>00</span></p>
+	<div class="grid">
+		{cells.map((x) => <button type="button" data-i={x.i} aria-label={`Row ${x.r}, column ${x.c}`} />)}
+	</div>
+	<p class="label msg" data-msg aria-live="polite">Click a cell. Misses get logged too.</p>
+	<button type="button" class="label reset" data-reset>Reset board</button>
+</div>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>('[data-shotboard]')) {
+		const cells = [...root.querySelectorAll<HTMLButtonElement>('.grid button')];
+		const count = root.querySelector<HTMLElement>('[data-count]')!;
+		const msg = root.querySelector<HTMLElement>('[data-msg]')!;
+		let ship = new Set<number>();
+		let shots = 0;
+		let hits = 0;
+
+		const reset = () => {
+			const r = Math.floor(Math.random() * 8);
+			const c = Math.floor(Math.random() * 6);
+			ship = new Set([r * 8 + c, r * 8 + c + 1, r * 8 + c + 2]);
+			shots = hits = 0;
+			count.textContent = '00';
+			msg.textContent = 'Click a cell. Misses get logged too.';
+			msg.dataset.tone = '';
+			for (const b of cells) {
+				b.textContent = '';
+				delete b.dataset.shot;
+				b.setAttribute('aria-label', b.getAttribute('aria-label')!.replace(/, (hit|miss)$/, ''));
+			}
+		};
+
+		root.addEventListener('click', (e) => {
+			const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.grid button');
+			if (!b || b.dataset.shot || hits === 3) return;
+			const hit = ship.has(Number(b.dataset.i));
+			b.dataset.shot = hit ? 'hit' : 'miss';
+			b.textContent = hit ? '●' : '✕';
+			b.setAttribute('aria-label', `${b.getAttribute('aria-label')}, ${hit ? 'hit' : 'miss'}`);
+			shots++;
+			if (hit) hits++;
+			count.textContent = String(shots).padStart(2, '0');
+			msg.dataset.tone = hit ? 'hit' : 'miss';
+			msg.textContent =
+				hits === 3
+					? `Sunk in ${shots} shots. The Hard bot needs about 52 on a full fleet.`
+					: hit
+						? 'Hit. It lies in a straight line.'
+						: `${shots - hits} miss${shots - hits > 1 ? 'es' : ''}, logged.`;
+		});
+		root.querySelector('[data-reset]')!.addEventListener('click', reset);
+		reset();
+	}
+</script>
+
+<style>
+	.shot {
+		flex: 0 1 340px;
+		min-width: 260px;
+	}
+	.shot .label {
+		margin: 0 0 0.6rem;
+		font-size: 12px;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		gap: 4px;
+	}
+	.grid button {
+		aspect-ratio: 1;
+		padding: 0;
+		border: 1px solid var(--line);
+		background: var(--bg);
+		color: var(--miss);
+		font: 500 14px var(--font-mono);
+		cursor: pointer;
+	}
+	.grid button:hover {
+		border-color: var(--line-strong);
+	}
+	.grid button[data-shot='hit'] {
+		background: var(--hit);
+		border-color: var(--hit);
+		color: var(--bg);
+	}
+	.msg {
+		margin-top: 0.75rem !important;
+		min-height: 1.5em;
+		text-transform: none;
+	}
+	.msg[data-tone='hit'] {
+		color: var(--hit);
+	}
+	.msg[data-tone='miss'] {
+		color: var(--miss);
+	}
+	.reset {
+		background: none;
+		border: 0;
+		padding: 0.6rem 0;
+		cursor: pointer;
+	}
+	.reset:hover {
+		color: var(--text);
+	}
+</style>

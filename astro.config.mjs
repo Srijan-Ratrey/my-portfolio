@@ -60,12 +60,22 @@ export default defineConfig({
 			subsets: ['latin'],
 		},
 		{
-			// Rajdhani: the squared HUD face for headings, labels and System windows.
+			// Big Shoulders (Google's merged family, formerly Big Shoulders Display): the condensed face for headings and big numbers.
 			provider: fontProviders.google(),
-			name: 'Rajdhani',
-			cssVariable: '--font-rajdhani',
-			fallbacks: ['sans-serif'],
-			weights: [500, 600, 700],
+			name: 'Big Shoulders',
+			cssVariable: '--font-shoulders',
+			fallbacks: ['Impact', 'sans-serif'],
+			weights: [700, 800],
+			styles: ['normal'],
+			subsets: ['latin'],
+		},
+		{
+			// IBM Plex Mono: labels, readouts and the scope's tags.
+			provider: fontProviders.google(),
+			name: 'IBM Plex Mono',
+			cssVariable: '--font-plex',
+			fallbacks: ['ui-monospace', 'Menlo', 'monospace'],
+			weights: [400, 500],
 			styles: ['normal'],
 			subsets: ['latin'],
 		},

@@ -63,6 +63,19 @@ const projects = defineCollection({
 		detail: z.string(),
 		stack: z.array(z.string()),
 		links: z.array(linkSchema),
+		/*
+		  The headline number, e.g. '0.78', and what it measures, e.g. 'Water IoU'. Shown
+		  large on the card and as the project's tag on the home-page scope. Optional:
+		  a project without one shows only its number on the scope.
+		*/
+		metric: blankable(z.string()),
+		metricLabel: blankable(z.string()),
+		/*
+		  The project's documented failure, in one or two sentences. Puts a ✕ on the scope
+		  and an entry in the home-page miss log. Leave blank if there isn't one — never
+		  invent one to fill the slot.
+		*/
+		miss: blankable(z.string()),
 	}),
 });
 

@@ -1,23 +1,18 @@
 /*
-  "The System" — a Solo Leveling HUD, dark only.
+  "Hits & Misses" — a sonar scope, ice-blue, dark only.
 
-  Replaced the Swiss grid on 2026-10-06 at the owner's request. Content sits in
-  glowing system windows (.sys) that open line-first on load; page navigation is
-  a native cross-document view transition styled as a gate opening. Cyan is the
-  System, purple is the Shadow Monarch — purple is reserved for the one hook
-  number and the one primary action. All motion is off under
-  prefers-reduced-motion. The only client JS is SystemFX.astro (cursor trail,
-  card tilt, the ARISE easter egg), gated on a fine pointer and on motion.
+  Replaced the Solo Leveling HUD on 2026-12-22 at the owner's request. Projects are
+  hits on a scope; a project's documented failure (its `miss` field) is a ✕ next to
+  it. Two signal colours carry that meaning everywhere: --hit (blue) for what shipped,
+  --miss (orange) for what failed. They differ in lightness, not just hue.
 
-  Colours are plain hex. An earlier version stored them as comma-separated RGB
-  triplets consumed via rgb(var(--x)); that form is gone, so do not reintroduce
-  it — rgb(#hex) is invalid and fails silently, dropping the declaration while
-  the build stays green.
+  The only client JS is ShotBoard.astro, the take-a-shot grid on the Battleship card.
+  The scope's sweep is CSS and stops under prefers-reduced-motion.
+
+  Colours are plain hex. Do not reintroduce rgb(var(--x)) triplets: rgb(#hex) is
+  invalid and fails silently, dropping the declaration while the build stays green.
 */
 
-/* Border-box throughout. The figure plates put padding on the <img> itself, and
-   under content-box that padding would be added on top of max-width: 100% and
-   push each chart past its container. */
 *,
 *::before,
 *::after {
@@ -27,74 +22,55 @@
 :root {
 	color-scheme: dark;
 
-	/* Surfaces. 0 is the page; each step up is lighter.
-	   --surface-1 deliberately matches Shiki's github-dark background so code
-	   panels don't seam against their own syntax highlighting. */
-	--surface-0: #04060c;
-	--surface-1: #24292e;
-	--surface-2: #0a1424;
-	/* System window fill — translucent so the grid shows through. */
-	--window: rgba(8, 20, 40, 0.72);
+	--bg: #050b16;
+	--panel: #0a1528;
+	--line: #182a46;
+	--line-strong: #34507a;
+	--text: #eaf3ff;
+	--body: #d6e3f5;
+	--sec: #b6c8e2;
+	--muted: #8fa6c8;
 
-	/* Text. --text-muted is metadata only — never body copy. */
-	--text-primary: #e8f3ff;
-	--text-secondary: #a6bad0;
-	--text-muted: #7489a6;
+	--hit: #5cc8ff;
+	--hit-hover: #a6e2ff;
+	--miss: #ff9a5c;
+	--miss-bg: #160d06;
+	--miss-line: #3d2412;
+	--miss-text: #fff1e6;
+	--miss-sec: #e8c9b3;
 
-	--rule-strong: #4cc9ff;
-	--rule: #1a2b44;
+	/* Matches Shiki's github-dark so code panels don't seam against their highlighting. */
+	--code-bg: #24292e;
 
-	/* The System's blue, ~10:1 on --surface-0. */
-	--accent: #4cc9ff;
-	--accent-hover: #a8e6ff;
-	--accent-quiet: #1d4f6e;
-	/* Shadow Monarch. Hook number and primary action only. */
-	--monarch: #b48cff;
+	--font-display: var(--font-shoulders), Impact, sans-serif;
+	--font-mono: var(--font-plex), ui-monospace, 'SF Mono', Menlo, monospace;
 
-	--glow: 0 0 14px rgba(76, 201, 255, 0.35), inset 0 0 22px rgba(76, 201, 255, 0.08);
-	--glow-strong: 0 0 26px rgba(76, 201, 255, 0.6), inset 0 0 30px rgba(76, 201, 255, 0.15);
-	--text-glow: 0 0 8px rgba(76, 201, 255, 0.7), 0 0 24px rgba(76, 201, 255, 0.35);
-	--font-display: var(--font-rajdhani), var(--font-inter);
-
-	/* Layout. Prose sits at --measure; rules and grids run to --page-max. The
-	   two must never share a width — that contrast is the core Swiss move. */
 	--measure: 68ch;
-	--page-max: 1100px;
-	--gutter: clamp(1rem, 4vw, 2.5rem);
-
-	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+	--page-max: 1280px;
+	--gutter: clamp(1.25rem, 5vw, 5rem);
 }
 
 body {
-	font-family: var(--font-inter);
 	margin: 0;
-	padding: 0;
-	text-align: left;
-	/* Two mana glows over a faint dungeon-floor grid. Fixed, so it doesn't scroll. */
-	background:
-		radial-gradient(ellipse 60% 45% at 85% 0%, rgba(140, 90, 255, 0.18), transparent 70%),
-		radial-gradient(ellipse 60% 50% at 0% 100%, rgba(40, 140, 255, 0.16), transparent 70%),
-		repeating-linear-gradient(0deg, rgba(76, 201, 255, 0.035) 0 1px, transparent 1px 48px),
-		repeating-linear-gradient(90deg, rgba(76, 201, 255, 0.035) 0 1px, transparent 1px 48px),
-		var(--surface-0);
-	background-attachment: fixed;
-	min-height: 100vh;
-	color: var(--text-primary);
+	background: var(--bg);
+	color: var(--body);
+	font-family: var(--font-inter), system-ui, sans-serif;
 	font-size: 17px;
-	line-height: 1.65;
-	word-wrap: break-word;
-	overflow-wrap: break-word;
+	line-height: 1.6;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+	background: var(--hit);
+	color: var(--bg);
 }
 
 main {
 	max-width: var(--page-max);
 	margin: 0 auto;
-	padding: 3rem var(--gutter) 4rem;
+	padding: 4rem var(--gutter) 5rem;
 }
-
-/* Prose column. Narrower than the container on purpose. */
 .measure {
 	max-width: var(--measure);
 }
@@ -105,125 +81,95 @@ h3,
 h4,
 h5,
 h6 {
-	margin: 0 0 0.5rem 0;
-	color: var(--text-primary);
-	font-family: var(--font-display);
+	margin: 0 0 0.5rem;
+	color: var(--text);
 	font-weight: 600;
+	line-height: 1.2;
 }
-/* "ARISE." — the title condenses out of a blur on every page load. */
-h1 {
-	font-size: clamp(2.6rem, 7vw, 4.2rem);
-	line-height: 1;
-	letter-spacing: 0.02em;
+/* Display headings: condensed, uppercase. Blog post h2/h3 stay in Inter (see .prose). */
+h1,
+.display {
+	font-family: var(--font-display);
+	font-weight: 800;
 	text-transform: uppercase;
-	font-weight: 700;
-	text-shadow: var(--text-glow);
-	animation: arise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	letter-spacing: 0.01em;
+	line-height: 0.9;
+}
+h1 {
+	font-size: clamp(3.5rem, 9vw, 7.5rem);
 }
 h2 {
-	font-size: 1.7rem;
-	line-height: 1.15;
-	letter-spacing: 0.01em;
+	font-size: 1.6rem;
 }
 h3 {
 	font-size: 1.2rem;
-	line-height: 1.2;
-	letter-spacing: -0.01em;
-}
-h4,
-h5,
-h6 {
-	font-size: 1rem;
-	line-height: 1.3;
 }
 
 strong,
 b {
 	font-weight: 600;
+	color: var(--text);
 }
 
 a {
-	color: var(--accent);
+	color: var(--hit);
 	text-decoration: none;
 }
 a:hover {
-	color: var(--accent-hover);
+	color: var(--hit-hover);
 }
-
-/* Links inside running text must not rely on colour alone. Nav, metric callouts
-   and project link rows are structurally obvious and stay undecorated. */
+/* Links in running text must not rely on colour alone. */
 .prose a,
-.intro a,
-.lede a {
+.lede a,
+.prose-body a {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--hit);
 	outline-offset: 2px;
 }
 
 p {
-	margin-bottom: 1em;
+	margin: 0 0 1em;
 }
 .prose p {
 	margin-bottom: 1.6em;
 }
 
-/* Small uppercase metadata label, muted. */
+/* Mono label: eyebrows, dates, readout captions. */
 .label {
-	font-family: var(--font-display);
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.14em;
+	font-family: var(--font-mono);
+	font-size: 13px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
-/* Every number in a data context gets tabular figures. font-feature-settings is
-   the fallback — the system stack doesn't honour font-variant-numeric alone on
-   all versions. */
 table,
-.metric,
-.metrics,
 time,
-.stat {
+.num {
 	font-variant-numeric: tabular-nums;
 	font-feature-settings: 'tnum' 1;
-}
-
-textarea,
-input {
-	font-family: inherit;
-	font-size: 16px;
-	border-radius: 0;
-	background: var(--surface-1);
-	color: var(--text-primary);
-	border: 1px solid var(--rule);
-}
-textarea {
-	width: 100%;
 }
 
 img {
 	max-width: 100%;
 	height: auto;
-	border-radius: 0;
 }
 
 code {
 	font-family: var(--font-mono);
 	font-size: 0.9em;
-	background: var(--surface-1);
-	color: var(--text-primary);
-	border-radius: 0;
+	background: var(--code-bg);
+	color: var(--text);
 	padding: 0.1em 0.35em;
 }
 pre {
-	border-radius: 0;
-	border-left: 2px solid var(--accent);
-	background: var(--surface-1);
+	border-left: 2px solid var(--hit);
+	background: var(--code-bg);
 	padding: 1rem 1.25rem;
 	overflow-x: auto;
 	font-size: 14px;
@@ -235,51 +181,75 @@ pre > code {
 }
 
 blockquote {
-	border-left: 2px solid var(--accent-quiet);
+	border-left: 2px solid var(--line-strong);
 	padding: 0 0 0 1.25rem;
 	margin: 2rem 0;
-	color: var(--text-secondary);
-	font-size: 1rem;
+	color: var(--sec);
 }
 
-/* Rift divider: a cyan-to-purple crack with a ◇ at its centre. */
 hr {
-	position: relative;
-	overflow: visible;
 	height: 1px;
 	border: none;
-	background: linear-gradient(90deg, transparent, rgba(76, 201, 255, 0.5), rgba(180, 140, 255, 0.5), transparent);
+	background: var(--line);
 	margin: 3.5rem 0;
 }
-hr::before {
-	content: '◇';
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	padding: 0 1rem;
-	background: var(--surface-0);
-	color: var(--accent);
-	font-size: 12px;
-	line-height: 1;
-	text-shadow: var(--text-glow);
+
+/* ---------- Buttons ---------------------------------------------------------- */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	min-height: 48px;
+	padding: 0 1.4rem;
+	font-family: var(--font-mono);
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	text-decoration: none;
+	border: 1px solid var(--line-strong);
+	color: var(--text);
+}
+.btn:hover {
+	border-color: var(--hit);
+	color: var(--text);
+}
+.btn.primary {
+	background: var(--hit);
+	border-color: var(--hit);
+	color: var(--bg);
+}
+.btn.primary:hover {
+	background: var(--hit-hover);
+	border-color: var(--hit-hover);
+	color: var(--bg);
+}
+
+/* Section heading: mono eyebrow over a big condensed title. */
+.section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem 2rem;
+	margin-bottom: 2.25rem;
+}
+.section-head h2 {
+	margin: 0.25rem 0 0;
+	font-family: var(--font-display);
+	font-weight: 800;
+	text-transform: uppercase;
+	font-size: clamp(3rem, 7vw, 6rem);
+	line-height: 0.9;
 }
 
 /* ---------- Tables ----------------------------------------------------------
-   The per-label metrics table is 7 columns and used to be crushed unreadable on
-   a phone: `table { width: 100% }` with no overflow container anywhere. The
-   wrapper is injected by the rehypeWrapTables plugin in astro.config.mjs,
-   because markdown can't express it.
-
-   Right-aligning every column but the first is what makes a metrics table
-   legible — it lines the decimal points up. */
-
+   The wrapper is injected by rehypeWrapTables in astro.config.mjs. Right-aligning
+   every column but the first lines the decimal points up. */
 .table-scroll {
 	overflow-x: auto;
-	border-right: 1px solid var(--rule);
+	border-right: 1px solid var(--line);
 	margin: 2rem 0;
 }
-
 .prose table {
 	width: 100%;
 	border-collapse: collapse;
@@ -287,50 +257,43 @@ hr::before {
 	font-variant-numeric: tabular-nums;
 }
 .prose thead {
-	border-top: 2px solid var(--rule-strong);
+	border-top: 2px solid var(--hit);
 }
 .prose th {
 	text-align: left;
+	font-family: var(--font-mono);
 	font-weight: 500;
-	font-size: 11px;
-	letter-spacing: 0.08em;
+	font-size: 12px;
+	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--text-muted);
-	border-bottom: 1px solid var(--rule);
+	color: var(--muted);
+	border-bottom: 1px solid var(--line);
 	padding: 0.5rem 1rem 0.5rem 0;
 	white-space: nowrap;
 }
 .prose td {
-	border-bottom: 1px solid var(--rule);
+	border-bottom: 1px solid var(--line);
 	padding: 0.5rem 1rem 0.5rem 0;
 }
 .prose td:not(:first-child),
 .prose th:not(:first-child) {
 	text-align: right;
 }
-
-/* Make the scroll discoverable, not merely possible. */
 @media (max-width: 700px) {
 	.table-scroll::before {
 		content: '↔ scroll';
 		display: block;
-		font-size: 10px;
-		font-weight: 500;
-		letter-spacing: 0.08em;
+		font-family: var(--font-mono);
+		font-size: 11px;
 		text-transform: uppercase;
-		color: var(--text-muted);
+		color: var(--muted);
 		margin-bottom: 0.4rem;
 	}
 }
 
-/* ---------- Figures --------------------------------------------------------
-   The charts are matplotlib exports with opaque white backgrounds. On a near
-   black page an unframed one is just a glaring rectangle, and filter: invert()
-   is not an option — it would wreck the colour-coded PR curves and reverse the
-   co-occurrence heatmap's meaning. So the white is made deliberate: an explicit
-   plate with a border and a caption, which is how print insets a plate on a
-   dark page. */
-
+/* ---------- Figures ---------------------------------------------------------
+   The charts are matplotlib exports on opaque white. Framed as a deliberate plate
+   rather than inverted, which would wreck their colour coding. */
 figure {
 	margin: 2.5rem 0;
 }
@@ -339,20 +302,19 @@ figure img,
 	display: block;
 	background: #fff;
 	padding: 1rem;
-	border: 1px solid var(--rule);
-	border-radius: 0;
+	border: 1px solid var(--line);
 }
 figcaption {
-	font-size: 12px;
-	color: var(--text-muted);
+	font-size: 13px;
+	color: var(--muted);
 	margin-top: 0.5rem;
-	border-top: 1px solid var(--rule);
+	border-top: 1px solid var(--line);
 	padding-top: 0.5rem;
 }
 
 @media (max-width: 720px) {
 	main {
-		padding: 2rem var(--gutter) 3rem;
+		padding: 2.5rem var(--gutter) 3.5rem;
 	}
 }
 
@@ -364,609 +326,7 @@ figcaption {
 	height: 1px;
 	width: 1px;
 	overflow: hidden;
-	/* IE6, IE7 - a 0 height clip, off to the bottom right of the visible 1px box */
-	clip: rect(1px 1px 1px 1px);
-	/* maybe deprecated but we need to support legacy browsers */
 	clip: rect(1px, 1px, 1px, 1px);
-	/* modern browsers, clip-path works inwards from each corner */
 	clip-path: inset(50%);
-	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
-}
-
-/* ======================= THE SYSTEM ========================================= */
-
-::selection {
-	background: var(--accent);
-	color: var(--surface-0);
-}
-a:hover {
-	text-shadow: var(--text-glow);
-}
-
-/* Mana particles drifting upward. One 100vh tile on a 200vh strip, translated
-   by exactly one tile, so the loop is seamless. */
-body::before {
-	content: '';
-	position: fixed;
-	inset: 0 0 auto;
-	height: 200vh;
-	z-index: -1;
-	pointer-events: none;
-	background-image:
-		radial-gradient(3px 3px at 8% 22%, rgba(168, 230, 255, 0.8), transparent),
-		radial-gradient(2.5px 2.5px at 23% 71%, rgba(180, 140, 255, 0.7), transparent),
-		radial-gradient(2px 2px at 41% 38%, rgba(168, 230, 255, 0.6), transparent),
-		radial-gradient(2px 2px at 57% 84%, rgba(168, 230, 255, 0.9), transparent),
-		radial-gradient(3px 3px at 72% 12%, rgba(180, 140, 255, 0.6), transparent),
-		radial-gradient(2.5px 2.5px at 88% 56%, rgba(168, 230, 255, 0.7), transparent),
-		radial-gradient(2px 2px at 95% 91%, rgba(168, 230, 255, 0.8), transparent);
-	background-size: 100% 100vh;
-	animation: mana-rise 40s linear infinite;
-}
-@keyframes mana-rise {
-	to {
-		transform: translateY(-100vh);
-	}
-}
-
-/* A System window. Set --i on siblings to stagger their opening. */
-.sys {
-	position: relative;
-	/* Top layer is the cursor glow; --gi is 0 until SystemFX sets it on [data-tilt]. */
-	background:
-		radial-gradient(
-			circle at var(--gx, 50%) var(--gy, 50%),
-			rgba(76, 201, 255, calc(0.14 * var(--gi, 0))),
-			transparent 60%
-		),
-		var(--window);
-	border: 1px solid rgba(76, 201, 255, 0.45);
-	box-shadow: var(--glow);
-	backdrop-filter: blur(6px);
-	padding: 1.5rem 1.75rem;
-	transition:
-		box-shadow 0.3s,
-		border-color 0.3s,
-		transform 0.3s;
-	animation:
-		sys-open 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards,
-		border-breathe 4s ease-in-out infinite;
-	animation-delay: calc(var(--i, 0) * 110ms + 150ms);
-}
-.sys:hover {
-	border-color: var(--accent);
-	box-shadow: var(--glow-strong);
-}
-/* Corner brackets, top-left and bottom-right. */
-.sys::before,
-.sys::after {
-	content: '';
-	position: absolute;
-	width: 14px;
-	height: 14px;
-	border: 2px solid var(--accent);
-	pointer-events: none;
-}
-.sys::before {
-	top: -3px;
-	left: -3px;
-	border-right: none;
-	border-bottom: none;
-}
-.sys::after {
-	bottom: -3px;
-	right: -3px;
-	border-left: none;
-	border-top: none;
-}
-
-/* The window's title bar: [ QUEST ] on the left, status on the right. */
-.sys-head {
-	display: flex;
-	justify-content: space-between;
-	gap: 1rem;
-	flex-wrap: wrap;
-	margin: -0.25rem 0 1.1rem;
-	padding-bottom: 0.6rem;
-	border-bottom: 1px solid rgba(76, 201, 255, 0.3);
-	font-family: var(--font-display);
-	font-size: 13px;
-	font-weight: 600;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
-	color: var(--accent);
-	text-shadow: var(--text-glow);
-}
-.sys-head .dim {
-	color: var(--text-muted);
-	text-shadow: none;
-}
-
-/* A system button. Used for the one primary action per card. */
-.sys-btn {
-	display: inline-block;
-	padding: 0.55em 1.2em;
-	border: 1px solid var(--monarch);
-	color: var(--monarch);
-	font-family: var(--font-display);
-	font-size: 13px;
-	font-weight: 700;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
-	box-shadow: 0 0 14px rgba(180, 140, 255, 0.35);
-	transition:
-		background 0.2s,
-		color 0.2s,
-		box-shadow 0.2s;
-}
-.sys-btn:hover {
-	background: var(--monarch);
-	color: var(--surface-0);
-	text-shadow: none;
-	box-shadow: 0 0 30px rgba(180, 140, 255, 0.8);
-}
-
-/* A line that widens, then opens into the window. Done with clip-path, not
-   scale: animating from scaleY(0.01) let Chrome keep a composited card rastered
-   at that tiny scale, leaving it permanently blurred. Negative insets at the end
-   leave room for the corner brackets and glow. */
-@keyframes sys-open {
-	0% {
-		opacity: 0;
-		clip-path: inset(50% 50% 50% 50%);
-	}
-	40% {
-		opacity: 1;
-		clip-path: inset(calc(50% - 1px) -30px calc(50% - 1px) -30px);
-		box-shadow: var(--glow-strong);
-	}
-	100% {
-		clip-path: inset(-30px);
-	}
-}
-@keyframes arise {
-	from {
-		opacity: 0;
-		filter: blur(14px);
-		letter-spacing: 0.5em;
-	}
-	to {
-		opacity: 1;
-		filter: none;
-	}
-}
-
-/* ---------- Gate transition ------------------------------------------------
-   Native cross-document view transitions: no router, no JS. Browsers without
-   support just navigate normally. The header has its own transition name in
-   Header.astro so it holds still while the page behind it changes. */
-@view-transition {
-	navigation: auto;
-}
-::view-transition-old(root) {
-	animation: gate-close 0.35s ease-in both;
-}
-::view-transition-new(root) {
-	animation: gate-open 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes gate-close {
-	to {
-		opacity: 0;
-		transform: scale(0.94);
-		filter: blur(8px) brightness(1.8);
-	}
-}
-@keyframes gate-open {
-	0% {
-		clip-path: circle(0 at 50% 45%);
-		filter: brightness(3) saturate(1.8) hue-rotate(-30deg);
-	}
-	60% {
-		filter: brightness(1.3);
-	}
-	100% {
-		clip-path: circle(150% at 50% 45%);
-		filter: none;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after,
-	::view-transition-old(*),
-	::view-transition-new(*),
-	::view-transition-group(*) {
-		animation: none !important;
-		transition: none !important;
-	}
-}
-
-/* ======================= FX ================================================
-   Breathing borders, scanlines, the rune, glitch, toast, mana bars, card tilt,
-   and the pieces SystemFX.astro builds at runtime (.fx-trail, #arise). */
-
-@keyframes border-breathe {
-	50% {
-		border-color: rgba(180, 140, 255, 0.55);
-	}
-}
-
-/* CRT scanlines over everything. Decorative; never intercepts clicks. */
-html::after {
-	content: '';
-	position: fixed;
-	inset: 0;
-	z-index: 100;
-	pointer-events: none;
-	background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
-	opacity: 0.35;
-}
-
-/* 始 — "beginning" — a huge faint rune behind the page. */
-main::after {
-	content: '始';
-	position: fixed;
-	right: -2rem;
-	bottom: -4rem;
-	z-index: -1;
-	font-family: serif;
-	font-size: clamp(14rem, 30vw, 26rem);
-	line-height: 1;
-	color: rgba(76, 201, 255, 0.04);
-	pointer-events: none;
-	user-select: none;
-}
-
-/* Glitching name: two offset copies from data-text, sliced by a stepped clip. */
-.glitch {
-	position: relative;
-}
-.glitch::before,
-.glitch::after {
-	content: attr(data-text);
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-}
-.glitch::before {
-	color: var(--monarch);
-	transform: translateX(-3px);
-	animation: glitch-a 3.2s steps(1) infinite;
-}
-.glitch::after {
-	color: var(--accent);
-	transform: translateX(3px);
-	animation: glitch-b 3.2s steps(1) infinite;
-}
-@keyframes glitch-a {
-	0%, 86%, 100% { clip-path: inset(100% 0 0 0); }
-	88% { clip-path: inset(20% 0 55% 0); }
-	91% { clip-path: inset(60% 0 10% 0); }
-	94% { clip-path: inset(5% 0 80% 0); }
-}
-@keyframes glitch-b {
-	0%, 87%, 100% { clip-path: inset(100% 0 0 0); }
-	89% { clip-path: inset(70% 0 5% 0); }
-	92% { clip-path: inset(10% 0 65% 0); }
-	95% { clip-path: inset(40% 0 40% 0); }
-}
-
-/* Per-page System toast. Slides in, holds, slides out — CSS only. */
-.sys-toast {
-	position: fixed;
-	top: 5rem;
-	right: 1.25rem;
-	z-index: 50;
-	max-width: min(22rem, calc(100vw - 2.5rem));
-	padding: 0.7rem 1.1rem;
-	background: rgba(4, 8, 20, 0.92);
-	border: 1px solid rgba(76, 201, 255, 0.3);
-	border-left: 3px solid var(--accent);
-	box-shadow: var(--glow);
-	font-family: var(--font-mono);
-	font-size: 12px;
-	letter-spacing: 0.04em;
-	color: var(--text-secondary);
-	pointer-events: none;
-	animation: toast 5s cubic-bezier(0.22, 1, 0.36, 1) 1s both;
-}
-.sys-toast b {
-	color: var(--accent);
-	font-weight: 500;
-}
-@keyframes toast {
-	0% { opacity: 0; transform: translateX(40px); visibility: visible; }
-	8%, 80% { opacity: 1; transform: none; }
-	100% { opacity: 0; transform: translateX(60px); visibility: hidden; }
-}
-
-/* Mana bar under a metric. --p is the real value as a percentage. */
-.bar {
-	display: block;
-	height: 4px;
-	margin-top: 0.5rem;
-	background: rgba(76, 201, 255, 0.08);
-}
-.bar::before {
-	content: '';
-	display: block;
-	height: 100%;
-	width: var(--p);
-	background: linear-gradient(90deg, var(--accent-quiet), var(--accent));
-	box-shadow: 0 0 8px var(--accent);
-	animation: fill 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.6s backwards;
-}
-.bar.monarch::before {
-	background: linear-gradient(90deg, #4b2d80, var(--monarch));
-	box-shadow: 0 0 8px var(--monarch);
-}
-@keyframes fill {
-	from { width: 0; }
-}
-
-/* Card tilt. SystemFX adds .tilting and sets --rx/--ry on pointermove. Only
-   while hovered — a permanent 3D transform would keep every card on its own
-   compositor layer. */
-[data-tilt].tilting {
-	transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-}
-
-/* Runtime pieces from SystemFX. */
-.fx-trail {
-	position: fixed;
-	inset: 0;
-	z-index: 90;
-	pointer-events: none;
-}
-
-#arise {
-	position: fixed;
-	inset: 0;
-	z-index: 200;
-	overflow: hidden;
-	display: grid;
-	place-items: center;
-	pointer-events: none;
-	background: radial-gradient(ellipse at center, rgba(3, 0, 10, 0.6), rgba(3, 0, 10, 0.95));
-	animation: fade-in 0.4s ease both;
-	transition: opacity 0.6s;
-}
-#arise.fade {
-	opacity: 0;
-}
-.easter-word {
-	position: relative;
-	z-index: 2;
-	font-family: var(--font-display);
-	font-size: clamp(3rem, 14vw, 9rem);
-	font-weight: 700;
-	letter-spacing: 0.25em;
-	padding-left: 0.25em;
-	color: #fff;
-	text-shadow:
-		0 0 20px rgba(76, 201, 255, 0.9),
-		0 0 60px rgba(76, 201, 255, 0.5),
-		0 0 120px rgba(180, 140, 255, 0.45);
-	animation: slam 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
-}
-/* A shadow soldier: dark body rising from below, two blue eyes. */
-.soldier {
-	position: absolute;
-	left: var(--x);
-	bottom: 0;
-	width: 30px;
-	height: var(--h);
-	border-radius: 50% 50% 20% 20%;
-	background: linear-gradient(to bottom, rgba(40, 20, 80, 0.5), rgba(10, 5, 20, 0.9));
-	box-shadow: 0 0 14px rgba(120, 90, 255, 0.35);
-	animation: rise 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both;
-}
-.soldier::before {
-	content: '';
-	position: absolute;
-	top: 22%;
-	left: 50%;
-	width: 4px;
-	height: 4px;
-	border-radius: 50%;
-	background: var(--accent);
-	box-shadow: 8px 0 0 var(--accent), 0 0 10px var(--accent), 8px 0 10px var(--accent);
-	transform: translateX(-8px);
-	animation: fade-in 0.6s ease calc(var(--d) + 0.9s) both;
-}
-.smoke {
-	position: absolute;
-	left: var(--x);
-	bottom: -80px;
-	width: 160px;
-	height: 160px;
-	border-radius: 50%;
-	background: radial-gradient(circle, rgba(76, 201, 255, 0.16), transparent 70%);
-	animation: smoke 2.6s ease-out var(--d) both;
-}
-.shake {
-	animation: shake 0.4s ease-out 0.3s;
-}
-@keyframes fade-in {
-	from { opacity: 0; }
-}
-@keyframes slam {
-	from { opacity: 0; transform: scale(2.2); filter: blur(10px); }
-}
-@keyframes rise {
-	from { transform: translateY(100%); opacity: 0; }
-	to { transform: translateY(calc(-1 * var(--rise))); opacity: 1; }
-}
-@keyframes smoke {
-	from { opacity: 0; transform: translateY(0) scale(0.6); }
-	30% { opacity: 1; }
-	to { opacity: 0; transform: translateY(-70vh) scale(1.8); }
-}
-@keyframes shake {
-	10% { transform: translate(-4px, -2px); }
-	20% { transform: translate(4px, 2px); }
-	30% { transform: translate(-3px, 3px); }
-	40% { transform: translate(3px, -3px); }
-	50% { transform: translate(-2px, 2px); }
-	60% { transform: translate(2px, -1px); }
-}
-
-/* Home-page intro, 2s, once per session — see the inline script in index.astro.
-   The System notification opens, hunter data counts to 100%, then a rift tears
-   down the middle and the screen parts like a gate. Never blocks clicks.
-   Timeline: window 0–0.5s · lines 0.35–0.9s · bar 0.8–1.45s · window out
-   1.45–1.7s · rift 1.4–1.75s · gate halves part 1.6–2s. */
-@property --pct {
-	syntax: '<integer>';
-	inherits: false;
-	initial-value: 0;
-}
-.hunter-intro {
-	position: fixed;
-	inset: 0;
-	z-index: 300;
-	display: grid;
-	place-items: center;
-	padding: 0 1rem;
-	overflow: hidden;
-	pointer-events: none;
-	animation: intro-done 2s step-end forwards;
-}
-[data-intro-seen] .hunter-intro {
-	display: none;
-}
-/* The two gate halves. */
-.hunter-intro::before,
-.hunter-intro::after {
-	content: '';
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	width: 50.5%;
-	background:
-		radial-gradient(ellipse 45% 60% at 50% 50%, rgba(40, 90, 200, 0.22), transparent 70%),
-		var(--surface-0);
-	/* One glow centred on the seam, split across both halves. */
-	background-size: 200% 100%;
-}
-/* Full shorthands, each with its name: a nameless shorthand plus a separate
-   animation-name gets minified to `animation: none` and the gate never opens. */
-.hunter-intro::before {
-	left: 0;
-	background-position: left center;
-	animation: gate-left 0.4s cubic-bezier(0.65, 0, 0.35, 1) 1.6s forwards;
-}
-.hunter-intro::after {
-	right: 0;
-	background-position: right center;
-	animation: gate-right 0.4s cubic-bezier(0.65, 0, 0.35, 1) 1.6s forwards;
-}
-@keyframes gate-left {
-	to { transform: translateX(-100%); }
-}
-@keyframes gate-right {
-	to { transform: translateX(100%); }
-}
-@keyframes intro-done {
-	to { visibility: hidden; }
-}
-
-/* The tear: a white-hot line that strikes top to bottom, then flares. */
-.intro-rift {
-	position: absolute;
-	z-index: 2;
-	top: 0;
-	bottom: 0;
-	left: 50%;
-	width: 2px;
-	margin-left: -1px;
-	background: #e8f6ff;
-	box-shadow:
-		0 0 12px 2px var(--accent),
-		0 0 40px 8px rgba(180, 140, 255, 0.6);
-	transform: scaleY(0);
-	animation: rift 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 1.4s forwards;
-}
-@keyframes rift {
-	60% { transform: scaleY(1); opacity: 1; }
-	100% { transform: scaleY(1) scaleX(6); opacity: 0; }
-}
-
-.intro-stage {
-	position: relative;
-	z-index: 1;
-	width: min(32rem, 100%);
-	animation: stage-out 0.25s ease-in 1.45s forwards;
-}
-@keyframes stage-out {
-	to { opacity: 0; transform: scale(1.06); filter: brightness(2.2) blur(4px); }
-}
-.intro-window {
-	padding: 1.25rem 1.5rem 1.5rem;
-}
-.intro-line {
-	margin: 0 0 0.6rem;
-	font-family: var(--font-display);
-	font-size: clamp(1rem, 3.6vw, 1.2rem);
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	color: var(--text-primary);
-	/* Typed-on reveal, left to right. */
-	clip-path: inset(0 100% 0 0);
-	animation: type-on 0.4s steps(24, end) forwards;
-}
-.intro-line b {
-	color: var(--accent);
-	text-shadow: var(--text-glow);
-}
-.l1 { animation-delay: 0.35s; }
-.l2 {
-	color: var(--text-secondary);
-	animation-duration: 0.2s;
-	animation-delay: 0.7s;
-}
-@keyframes type-on {
-	to { clip-path: inset(0 -1rem 0 0); }
-}
-/* 0 -> 100 counted by an animated registered integer. */
-.intro-pct {
-	color: var(--monarch);
-	animation: pct 0.65s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
-	counter-reset: pct var(--pct);
-}
-.intro-pct::after {
-	content: counter(pct) '%';
-}
-@keyframes pct {
-	to { --pct: 100; }
-}
-.intro-bar {
-	display: block;
-	height: 3px;
-	margin-top: 0.4rem;
-	background: rgba(76, 201, 255, 0.12);
-}
-.intro-bar::before {
-	content: '';
-	display: block;
-	width: 0;
-	height: 100%;
-	background: linear-gradient(90deg, var(--accent), var(--monarch));
-	box-shadow: 0 0 10px var(--accent);
-	animation: intro-fill 0.65s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
-}
-@keyframes intro-fill {
-	to { width: 100%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.hunter-intro,
-	html::after,
-	.sys-toast,
-	.glitch::before,
-	.glitch::after {
-		display: none;
-	}
 }

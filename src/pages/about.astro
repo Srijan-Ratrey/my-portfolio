@@ -19,21 +19,12 @@ const { heading, lede, description, education, skills = [], certificates = [] } 
 
 const roles = (await getCollection('experience')).sort(byOrder);
 
-// Skills are a comma list per group; an item may carry a self-assessed rank
-// suffix, "Python (S)". Ranked items get the letter and a mana bar, unranked
-// ones just the name — no rank is ever invented here.
-const RANK_PCT: Record<string, number> = { S: 95, A: 82, B: 70, C: 55, D: 40, E: 25 };
-const parseSkills = (items: string) =>
+// Skills are a comma list per group, shown as tags exactly as written.
+const splitItems = (items: string) =>
 	items
 		.split(',')
 		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const m = s.match(/^(.*?)\s*\(([SABCDE])\)$/i);
-			return m ? { name: m[1], rank: m[2].toUpperCase() } : { name: s, rank: undefined };
-		});
-// Decorative kanji per group, cycled: power, knowledge, speed, fortune, magic, art.
-const KANJI = ['力', '知', '速', '運', '魔', '術'];
+		.filter(Boolean);
 ---
 
 <!doctype html>
@@ -52,8 +43,8 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 
 			{
 				roles.length > 0 && (
-					<section class="sys block" style="--i:0">
-						<h2 class="sys-head">Experience</h2>
+					<section class="block">
+						<h2 class="label block-head">Experience</h2>
 						<ol class="roles">
 							{roles.map((role) => (
 								<li class="role">
@@ -80,8 +71,8 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 
 			{
 				education && (
-					<section class="sys block" style="--i:1">
-						<h2 class="sys-head">Education</h2>
+					<section class="block">
+						<h2 class="label block-head">Education</h2>
 						<div class="role-head">
 							<div>
 								<h3>{education.degree}</h3>
@@ -95,34 +86,15 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 
 			{
 				skills.length > 0 && (
-					<section class="block stats">
-						<h2 class="stats-title">
-							<span class="br">[</span> Hunter Stats <span class="br">]</span>
-						</h2>
-						<div class="stat-grid">
-							{skills.map((s, i) => (
-								<div class="sys stat-card" style={`--i:${i}`}>
-									<h3>
-										<span class="kanji" aria-hidden="true">
-											{KANJI[i % KANJI.length]}
-										</span>
-										{s.group}
-									</h3>
-									<ul>
-										{parseSkills(s.items).map((it) => (
-											<li>
-												<span class="name">{it.name}</span>
-												{it.rank && (
-													<>
-														<span class={`rank r-${it.rank}`}>{it.rank}</span>
-														<span
-															class="bar"
-															style={`--p:${RANK_PCT[it.rank]}%`}
-															aria-hidden="true"
-														/>
-													</>
-												)}
-											</li>
+					<section class="block">
+						<h2 class="label block-head">Skills</h2>
+						<div class="skill-groups">
+							{skills.map((s) => (
+								<div class="skill-group">
+									<h3>{s.group}</h3>
+									<ul class="tags">
+										{splitItems(s.items).map((it) => (
+											<li>{it}</li>
 										))}
 									</ul>
 								</div>
@@ -134,8 +106,8 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 
 			{
 				certificates.length > 0 && (
-					<section class="sys block" style="--i:3">
-						<h2 class="sys-head">Certificates</h2>
+					<section class="block">
+						<h2 class="label block-head">Certificates</h2>
 						<ul class="plain">
 							{certificates.map((c) => (
 								<li>{c}</li>
@@ -145,8 +117,8 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 				)
 			}
 
-			<section class="sys block" style="--i:4">
-				<h2 class="sys-head">Elsewhere</h2>
+			<section class="block">
+				<h2 class="label block-head">Elsewhere</h2>
 				<ul class="plain links">
 					<li>
 						<a href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
@@ -169,39 +141,37 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 
 <style>
 	.lede {
-		font-size: 19px;
-		line-height: 1.55;
-		color: var(--text-secondary);
-		margin-top: 1.25rem;
+		font-size: 20px;
+		line-height: 1.5;
+		color: var(--sec);
+		margin: 1.5rem 0 2rem;
 	}
-
 	/* Markdown body from about.md. :global because <Content /> output isn't scoped. */
 	.prose-body :global(p) {
 		margin-bottom: 1em;
 	}
-	.prose-body :global(a) {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
 
 	.block {
-		margin-top: 2.5rem;
+		margin-top: 4rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--line);
 	}
-	.block .sys-head {
-		margin-bottom: 0;
+	.block-head {
+		margin: 0 0 1.5rem;
+		color: var(--hit);
 	}
 
 	.roles {
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		display: grid;
+		gap: 1.25rem;
 	}
 	.role {
-		padding: 2rem 0;
-		border-bottom: 1px solid var(--rule);
-	}
-	.roles > li:last-child {
-		border-bottom: none;
+		border: 1px solid var(--line);
+		background: var(--panel);
+		padding: clamp(1.25rem, 3vw, 2rem);
 	}
 	.role-head {
 		display: flex;
@@ -209,132 +179,67 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 0.5rem 1.5rem;
-		padding: 1.5rem 0 0;
-	}
-	.role .role-head {
-		padding-top: 0;
 	}
 	.role-head h3 {
 		margin: 0;
-		font-size: 1.4rem;
-		font-weight: 700;
-		letter-spacing: 0.01em;
+		font-family: var(--font-display);
+		font-weight: 800;
+		text-transform: uppercase;
+		font-size: 2rem;
+		line-height: 1;
 	}
 	.org {
-		margin: 0.2rem 0 0;
-		font-size: 14px;
-		color: var(--text-secondary);
+		margin: 0.4rem 0 0;
+		font-size: 15px;
+		color: var(--sec);
 	}
 	.period {
-		font-size: 11px;
-		font-weight: 500;
-		letter-spacing: 0.08em;
+		font-family: var(--font-mono);
+		font-size: 13px;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--text-muted);
+		color: var(--muted);
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 	}
-
 	.bullets {
 		max-width: var(--measure);
 		margin: 1.25rem 0 0;
-		padding: 0;
-		list-style: none;
+		padding-left: 1.1rem;
 	}
 	.bullets li {
-		position: relative;
-		padding-left: 1.1rem;
 		margin-bottom: 0.7rem;
-		font-size: 15px;
-		color: var(--text-secondary);
+		font-size: 16px;
+		color: var(--body);
 	}
-	.bullets li::before {
-		content: '▸';
-		position: absolute;
-		left: 0;
-		color: var(--accent);
+	.bullets li::marker {
+		color: var(--hit);
 	}
 
-	/* ---- Hunter Stats ---- */
-	.stats-title {
-		margin: 0 0 1.75rem;
-		text-align: center;
-		font-size: clamp(1.8rem, 5vw, 2.8rem);
-		font-weight: 700;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: var(--accent);
-		text-shadow: var(--text-glow);
+	.skill-groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+		gap: 1.75rem 2.5rem;
 	}
-	.stats-title .br {
-		color: var(--monarch);
-		font-weight: 500;
+	.skill-group h3 {
+		margin: 0 0 0.75rem;
+		font-size: 16px;
+		color: var(--text);
 	}
-	/* Masonry via multi-column: each card is as tall as its list, so a short group
-	   (Languages) ends early instead of stretching into an empty box. Columns fill
-	   top-to-bottom, so order reads down then across. */
-	.stat-grid {
-		columns: 22rem 2;
-		column-gap: 1.5rem;
-	}
-	.stat-card {
-		break-inside: avoid;
-		margin-bottom: 1.5rem;
-	}
-	.stat-card h3 {
+	.tags {
 		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		margin: 0 0 1.25rem;
-		font-size: 1.1rem;
-		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--monarch);
-	}
-	.kanji {
-		font-family: serif;
-		font-size: 1.6rem;
-		font-weight: 400;
-		letter-spacing: 0;
-		color: rgba(76, 201, 255, 0.4);
-	}
-	.stat-card ul {
+		flex-wrap: wrap;
+		gap: 0.4rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
-	/* name | rank | bar. Unranked items just take the first column. */
-	.stat-card li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 1.5rem 38%;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.45rem 0;
-	}
-	.stat-card .name {
+	.tags li {
+		padding: 0.2em 0.65em;
+		border: 1px solid var(--line-strong);
 		font-family: var(--font-mono);
-		font-size: 14px;
-		letter-spacing: 0.04em;
-		color: var(--text-primary);
-	}
-	.rank {
-		font-family: var(--font-display);
-		font-weight: 700;
-		text-align: center;
-	}
-	.r-S { color: #ffd34d; text-shadow: 0 0 10px rgba(255, 211, 77, 0.6); }
-	.r-A { color: var(--accent); }
-	.r-B,
-	.r-C,
-	.r-D,
-	.r-E { color: var(--monarch); }
-	/* The global .bar, recoloured cyan-to-purple and unmargined for the row. */
-	.stat-card .bar {
-		margin: 0;
-	}
-	.stat-card .bar::before {
-		background: linear-gradient(90deg, var(--accent), var(--monarch));
+		font-size: 13px;
+		color: var(--sec);
 	}
 
 	ul.plain {
@@ -344,14 +249,11 @@ const KANJI = ['力', '知', '速', '運', '魔', '術'];
 	}
 	ul.plain li {
 		padding: 0.85rem 0;
-		border-bottom: 1px solid var(--rule);
-		font-size: 15px;
-		color: var(--text-secondary);
+		border-bottom: 1px solid var(--line);
+		font-size: 16px;
+		color: var(--sec);
 	}
 	ul.plain li:last-child {
 		border-bottom: none;
-	}
-	ul.links li {
-		font-size: 14px;
 	}
 </style>

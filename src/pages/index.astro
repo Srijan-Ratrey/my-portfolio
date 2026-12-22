@@ -4,10 +4,12 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
-import { getSite } from '../lib/site';
+import ProjectCard from '../components/ProjectCard.astro';
+import { byOrder, getSite } from '../lib/site';
 
-// All copy on this page comes from src/content/pages/home.md — the lede and metric
-// row from its frontmatter, the paragraph below the metrics from its body.
+// Every word on this page comes from src/content/: the hero, metric row and paragraph
+// from pages/home.md, the scope, cards and miss log from projects/*.md, the writing
+// list from blog/. The only fixed text is section labels and the scope legend.
 const site = await getSite();
 const pages = await getCollection('pages');
 const home = pages.find((p) => p.id === 'home');
@@ -15,13 +17,31 @@ if (!home) throw new Error('Missing src/content/pages/home.md');
 const { Content } = await render(home);
 const { heading, lede, metrics = [], ctaLabel, ctaHref, writingHeading, allPostsLabel } = home.data;
 
-// Mana bar width for a metric, only where the value is itself a proportion:
-// "89.83%" -> 89.83, "0.684" -> 68.4, "23,936" -> no bar.
-const barPct = (v: string) => {
-	const n = parseFloat(v);
-	if (v.trim().endsWith('%')) return n;
-	return v.includes('.') && n >= 0 && n <= 1 ? n * 100 : undefined;
-};
+const projects = (await getCollection('projects')).sort(byOrder);
+const FEATURED = 3;
+const featured = projects.slice(0, FEATURED);
+const rest = projects.slice(FEATURED);
+const misses = projects
+	.map((p, i) => ({ p, n: i + 1 }))
+	.filter(({ p }) => p.data.miss);
+
+// Blip positions on the scope, as % of its box, in project order. Spread so the first
+// three (which carry a tag) don't collide. A ✕ sits down-left of its project's blip.
+// More projects than spots: the extras are left off the scope, not stacked.
+const SPOTS = [
+	[62.5, 29.7], [22, 18], [67.2, 65.6], [25, 51.6], [46.9, 78.1],
+	[78.1, 46.9], [39, 40.6], [55, 57], [20, 68], [72, 20],
+];
+const blips = projects.slice(0, SPOTS.length).map((p, i) => ({
+	n: String(i + 1).padStart(2, '0'),
+	x: SPOTS[i][0],
+	y: SPOTS[i][1],
+	tagged: i < FEATURED,
+	metric: p.data.metric,
+	metricLabel: p.data.metricLabel,
+	miss: !!p.data.miss,
+	id: p.id,
+}));
 
 const posts = (await getCollection('blog'))
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -32,96 +52,162 @@ const posts = (await getCollection('blog'))
 <html lang="en">
 	<head>
 		<BaseHead title={site.title} description={site.description} />
-		<!-- Hunter-data intro: once per browsing session. Runs before first paint so a
-			 repeat visit never flashes it. Blocked storage just means it plays again. -->
-		<script is:inline>
-			try {
-				if (sessionStorage.getItem('hunterIntro')) document.documentElement.dataset.introSeen = '';
-				else sessionStorage.setItem('hunterIntro', '1');
-			} catch {}
-		</script>
 	</head>
 	<body>
-		<div class="hunter-intro" aria-hidden="true">
-			<span class="intro-rift"></span>
-			<div class="intro-stage">
-				<div class="sys intro-window" style="--i:-1">
-					<div class="sys-head"><span>! Notification</span><span class="dim">The System</span></div>
-					<p class="intro-line l1">You have acquired the qualifications to be a <b>Player</b>.</p>
-					<p class="intro-line l2">Hunter data loading… <span class="intro-pct"></span></p>
-					<span class="intro-bar"></span>
-				</div>
-			</div>
-		</div>
 		<Header />
 		<main>
-			<div class="sys notice" style="--i:0">
-				<div class="sys-head"><span>! Notification</span><span class="dim">The System</span></div>
-				<p>You have entered the portfolio of a Player. Proceed?</p>
-			</div>
+			<section class="hero">
+				<div class="hero-text">
+					<p class="label">12.97°N 77.59°E · Bengaluru</p>
+					<h1>{heading}</h1>
+					<p class="lede">{lede}</p>
+					<ul class="legend label" aria-label="Scope legend">
+						<li><span class="dot" aria-hidden="true"></span>Project</li>
+						<li><span class="x" aria-hidden="true">✕</span>Documented failure</li>
+					</ul>
+					<div class="cta">
+						{ctaLabel && ctaHref && <a class="btn primary" href={ctaHref}>{ctaLabel}</a>}
+						<a class="btn" href={site.github} target="_blank" rel="noopener">GitHub ↗</a>
+					</div>
+				</div>
 
-			<div class="measure">
-				<h1 class="glitch" data-text={heading}>{heading}</h1>
-				<p class="intro">{lede}</p>
-			</div>
+				<div
+					class="scope"
+					role="img"
+					aria-label={`Scope: ${projects.length} projects, ${misses.length} with a documented failure.`}
+				>
+					<span class="ring r0"></span><span class="ring r1"></span><span class="ring r2"></span><span
+						class="ring r3"></span>
+					<span class="axis v"></span><span class="axis h"></span>
+					<span class="sweep"></span>
+					{
+						blips.map((b) => (
+							<>
+								<span class:list={['blip', { tagged: b.tagged }]} style={`left:${b.x}%;top:${b.y}%`} />
+								{b.tagged ? (
+									<span class="tag" style={`left:calc(${b.x}% + 12px);top:calc(${b.y}% - 10px);max-width:calc(${100 - b.x}% - 16px)`}>
+										<span class="hit">
+											{b.n}
+											{b.metric && ` · ${b.metric}`}
+										</span>
+										{b.metricLabel && (
+											<>
+												<br />
+												{b.metricLabel}
+											</>
+										)}
+									</span>
+								) : (
+									<span class="tag dim" style={`left:calc(${b.x}% + 10px);top:calc(${b.y}% - 9px)`}>
+										{b.n}
+									</span>
+								)}
+								{b.miss && (
+									<span class="x-mark" style={`left:${b.x - 6}%;top:${b.y + 7}%`}>
+										✕
+									</span>
+								)}
+							</>
+						))
+					}
+				</div>
+			</section>
 
 			{
 				metrics.length > 0 && (
-					<div class="sys status" style="--i:1">
-						<div class="sys-head">
-							<span>Status</span>
-							<span class="dim">Stats</span>
-						</div>
-						<div class="metrics">
-							{metrics.map((m) => (
-								<div class="metric">
-									<span class="metric-label">{m.label}</span>
-									<span class:list={['metric-value', { 'is-trap': m.accent }]}>{m.value}</span>
-									{barPct(m.value) !== undefined && (
-										<span
-											class:list={['bar', { monarch: m.accent }]}
-											style={`--p:${barPct(m.value)}%`}
-											aria-hidden="true"
-										/>
-									)}
-								</div>
-							))}
-						</div>
-					</div>
+					<section class="readout" aria-label="Key results">
+						{metrics.map((m) => (
+							<div class="read">
+								<p class:list={['display num value', { accent: m.accent }]}>{m.value}</p>
+								<p class="label">{m.label}</p>
+							</div>
+						))}
+					</section>
 				)
 			}
 
-			<div class="measure prose-body">
-				<Content />
-				{ctaLabel && ctaHref && <p class="cta"><a href={ctaHref}>{ctaLabel}</a></p>}
-			</div>
+			<div class="measure prose-body intro"><Content /></div>
+
+			<section id="contacts" class="block">
+				<div class="section-head">
+					<div>
+						<p class="label">Contact log · Projects</p>
+						<h2>Contacts</h2>
+					</div>
+					{ctaLabel && ctaHref && <a class="label more" href={ctaHref}>{ctaLabel}</a>}
+				</div>
+				<div class="cards">
+					{featured.map((p, i) => <ProjectCard entry={p} n={i + 1} />)}
+				</div>
+				{
+					rest.length > 0 && (
+						<ul class="rows">
+							{rest.map((p, i) => (
+								<li>
+									<span class="label">
+										<span class="hit">{String(i + FEATURED + 1).padStart(2, '0')}</span>
+										{p.data.miss && <span class="miss"> ✕</span>}
+									</span>
+									<a class="display row-title" href={`/projects/#${p.id}`}>
+										{p.data.title}
+									</a>
+									<span class="row-blurb">{p.data.blurb}</span>
+								</li>
+							))}
+						</ul>
+					)
+				}
+			</section>
 
 			{
-				posts.length > 0 && <hr />
+				misses.length > 0 && (
+					<section id="misses" class="miss-log">
+						<div class="section-head">
+							<div>
+								<p class="label">✕ {String(misses.length).padStart(2, '0')} logged</p>
+								<h2>Miss log</h2>
+							</div>
+						</div>
+						<ul>
+							{misses.map(({ p, n }) => (
+								<li>
+									<span class="label">✕ Contact {String(n).padStart(2, '0')}</span>
+									<a class="miss-title" href={`/projects/#${p.id}`}>
+										{p.data.title}
+									</a>
+									<span class="miss-text">{p.data.miss}</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				)
 			}
 
 			{
 				posts.length > 0 && (
-					<section class="sys recent" style="--i:2">
-						<h2 class="sys-head">
-							<span>{writingHeading ?? 'Writing'}</span>
-							<span class="dim">Quest log</span>
-						</h2>
-						<ul>
+					<section id="writing" class="block">
+						<div class="section-head">
+							<div>
+								<p class="label">Transmissions</p>
+								<h2>{writingHeading ?? 'Writing'}</h2>
+							</div>
+							{allPostsLabel && (
+								<a class="label more" href="/blog">
+									{allPostsLabel}
+								</a>
+							)}
+						</div>
+						<div class="posts">
 							{posts.map((post) => (
-								<li>
-									<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-									<span class="date">
+								<a class="post" href={`/blog/${post.id}/`}>
+									<p class="label">
 										<FormattedDate date={post.data.pubDate} />
-									</span>
-								</li>
+									</p>
+									<p class="post-title">{post.data.title}</p>
+									<p class="post-desc">{post.data.description}</p>
+								</a>
 							))}
-						</ul>
-						{allPostsLabel && (
-							<p class="cta">
-								<a href="/blog">{allPostsLabel}</a>
-							</p>
-						)}
+						</div>
 					</section>
 				)
 			}
@@ -131,122 +217,326 @@ const posts = (await getCollection('blog'))
 </html>
 
 <style>
-	.intro {
-		font-size: 19px;
-		line-height: 1.55;
-		color: var(--text-secondary);
-		margin-top: 1.25rem;
+	/* ---- Hero ---- */
+	.hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 3rem;
+		padding-bottom: 4rem;
 	}
-
-	.notice {
-		max-width: 34rem;
-		margin-bottom: 2.5rem;
-		padding: 1rem 1.25rem;
-	}
-	.notice p {
-		margin: 0;
-		color: var(--text-secondary);
-	}
-
-	.status {
-		margin: 2.5rem 0;
-	}
-	.metrics {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	.hero-text {
+		flex: 1 1 380px;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
 		gap: 1.5rem;
 	}
-	.metric {
-		border-left: 2px solid var(--accent-quiet);
-		padding-left: 0.85rem;
-	}
-	.metric-label {
-		display: block;
-		font-family: var(--font-display);
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-	.metric-value {
-		display: block;
-		font-family: var(--font-display);
-		font-size: 2.4rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-primary);
-		text-shadow: var(--text-glow);
-		line-height: 1.1;
-	}
-	/* The one hook number per page — Shadow Monarch purple. */
-	.metric:has(.is-trap) {
-		border-left-color: var(--monarch);
-	}
-	.metric-value.is-trap {
-		color: var(--monarch);
-		text-shadow:
-			0 0 10px rgba(180, 140, 255, 0.8),
-			0 0 30px rgba(180, 140, 255, 0.4);
-	}
-
-	/* Markdown body from home.md. :global because <Content /> output isn't scoped. */
-	.prose-body :global(p) {
-		margin-bottom: 1em;
-	}
-	.prose-body :global(a) {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
-
-	.recent {
-		margin-top: 4rem;
-	}
-	.recent ul {
-		list-style: none;
-		padding: 0;
+	.hero-text > * {
 		margin: 0;
 	}
-	.recent li {
+	h1 {
+		font-size: clamp(4.5rem, 10vw, 9.5rem);
+		line-height: 0.86;
+	}
+	.lede {
+		font-size: 20px;
+		line-height: 1.5;
+		color: var(--sec);
+		max-width: 30em;
+	}
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.75rem;
+		list-style: none;
+		padding: 0;
+		color: var(--sec);
+	}
+	.legend li {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--hit);
+		box-shadow: 0 0 10px var(--hit);
+	}
+	.x {
+		color: var(--miss);
+		font-size: 16px;
+	}
+	.cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	/* ---- Scope ---- */
+	.scope {
+		flex: 1 1 340px;
+		max-width: 560px;
+		aspect-ratio: 1;
+		position: relative;
+		margin: 0 auto;
+	}
+	.ring {
+		position: absolute;
+		border-radius: 50%;
+		border: 1px solid color-mix(in srgb, var(--hit) 22%, transparent);
+	}
+	.r0 {
+		inset: 0;
+		border-color: color-mix(in srgb, var(--hit) 40%, transparent);
+	}
+	.r1 {
+		inset: 12.5%;
+	}
+	.r2 {
+		inset: 25%;
+	}
+	.r3 {
+		inset: 37.5%;
+	}
+	.axis {
+		position: absolute;
+		background: color-mix(in srgb, var(--hit) 18%, transparent);
+	}
+	.axis.v {
+		left: 50%;
+		top: 0;
+		bottom: 0;
+		width: 1px;
+	}
+	.axis.h {
+		top: 50%;
+		left: 0;
+		right: 0;
+		height: 1px;
+	}
+	.sweep {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: conic-gradient(
+			from 0deg,
+			color-mix(in srgb, var(--hit) 32%, transparent),
+			transparent 60deg,
+			transparent
+		);
+		/* Name inside the shorthand: the minifier drops a nameless one (gotcha k). */
+		animation: sweep 6s linear infinite;
+	}
+	@keyframes sweep {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sweep {
+			animation: none;
+		}
+	}
+	.blip {
+		position: absolute;
+		width: 10px;
+		height: 10px;
+		margin: -5px 0 0 -5px;
+		border-radius: 50%;
+		background: var(--hit);
+	}
+	.blip.tagged {
+		box-shadow: 0 0 14px var(--hit);
+	}
+	.tag {
+		position: absolute;
+		font: 500 12px/1.35 var(--font-mono);
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		color: var(--sec);
+	}
+	/* Tagged labels wrap within the space to their right, so they never push past
+	   the scope's edge and widen the page on a phone. */
+	.blip.tagged + .tag {
+		white-space: normal;
+	}
+	.tag .hit {
+		color: var(--hit);
+		white-space: nowrap;
+	}
+	.tag.dim {
+		color: var(--muted);
+	}
+	.x-mark {
+		position: absolute;
+		margin: -9px 0 0 -6px;
+		font: 500 16px var(--font-mono);
+		color: var(--miss);
+	}
+
+	/* ---- Readout ---- */
+	.readout {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.5rem 2.5rem;
+		padding: 1.75rem 0;
+		border-top: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+	}
+	.read {
+		flex: 1 1 240px;
+	}
+	.read .value {
+		margin: 0;
+		font-size: clamp(3rem, 5vw, 4.25rem);
+		color: var(--text);
+	}
+	.read .value.accent {
+		color: var(--hit);
+	}
+	.read .label {
+		margin: 0.4rem 0 0;
+		font-size: 12px;
+		text-transform: none;
+		letter-spacing: 0.03em;
+	}
+	.intro {
+		margin-top: 2.25rem;
+		font-size: 18px;
+		color: var(--sec);
+	}
+
+	/* ---- Sections ---- */
+	.block {
+		padding-top: 6rem;
+	}
+	.more {
+		color: var(--hit);
+		text-decoration: none;
+		padding: 0.6rem 0;
+	}
+	.label .hit {
+		color: var(--hit);
+	}
+	.label .miss {
+		color: var(--miss);
+	}
+	.cards {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.rows {
+		list-style: none;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		border-top: 1px solid var(--line);
+	}
+	.rows li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.5rem;
-		padding: 0.85rem 0;
-		border-bottom: 1px solid var(--rule);
+		gap: 0.4rem 2rem;
+		padding: 1.4rem 0;
+		border-bottom: 1px solid var(--line);
 	}
-	.recent li:last-child {
-		border-bottom: none;
+	.rows .label {
+		flex: 0 0 4.5rem;
 	}
-	.recent li a {
-		color: var(--text-primary);
+	.row-title {
+		flex: 1 1 260px;
+		font-size: 2rem;
+		color: var(--text);
 		text-decoration: none;
 	}
-	.recent li a::before {
-		content: '▸ ';
-		color: var(--accent);
+	.row-title:hover {
+		color: var(--hit);
 	}
-	.recent li a:hover {
-		color: var(--accent);
-	}
-	.recent .date {
-		color: var(--text-muted);
-		font-size: 11px;
-		font-weight: 500;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		white-space: nowrap;
-	}
-	.cta {
-		margin-top: 1.5rem;
-		font-family: var(--font-display);
+	.row-blurb {
+		flex: 3 1 380px;
 		font-size: 15px;
-		font-weight: 600;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		color: var(--sec);
 	}
-	.prose-body .cta :global(a) {
+
+	/* ---- Miss log: full-bleed band ---- */
+	.miss-log {
+		margin: 6rem calc(-1 * var(--gutter)) 0;
+		padding: 5rem var(--gutter);
+		background: var(--miss-bg);
+		border-top: 1px solid var(--miss-line);
+		border-bottom: 1px solid var(--miss-line);
+	}
+	.miss-log h2 {
+		color: var(--miss);
+	}
+	.miss-log .section-head .label {
+		color: var(--miss);
+	}
+	.miss-log ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.miss-log li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 2rem;
+		padding: 1.4rem 0;
+		border-top: 1px solid var(--miss-line);
+	}
+	.miss-log li:last-child {
+		border-bottom: 1px solid var(--miss-line);
+	}
+	.miss-log li .label {
+		flex: 0 0 9rem;
+		color: var(--miss);
+	}
+	.miss-title {
+		flex: 2 1 240px;
+		font-size: 19px;
+		font-weight: 600;
+		color: var(--miss-text);
 		text-decoration: none;
+	}
+	.miss-title:hover {
+		color: var(--miss);
+	}
+	.miss-text {
+		flex: 3 1 380px;
+		font-size: 15px;
+		color: var(--miss-sec);
+	}
+
+	/* ---- Writing ---- */
+	.posts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+	}
+	.post {
+		flex: 1 1 320px;
+		border: 1px solid var(--line);
+		padding: 1.75rem 2rem;
+		text-decoration: none;
+	}
+	.post:hover {
+		border-color: var(--hit);
+	}
+	.post .label {
+		margin: 0;
+	}
+	.post-title {
+		margin: 0.6rem 0 0;
+		font-size: 22px;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--text);
+	}
+	.post-desc {
+		margin: 0.6rem 0 0;
+		font-size: 15px;
+		color: var(--sec);
 	}
 </style>

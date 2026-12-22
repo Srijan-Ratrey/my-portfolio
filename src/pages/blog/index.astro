@@ -17,49 +17,49 @@ const posts = (await getCollection('blog')).sort(
 	<head>
 		<BaseHead title={site.title} description={site.description} />
 		<style>
-			.measure h1 {
-				margin-bottom: 2.5rem;
+			.lede-label {
+				margin: 0 0 1rem;
+				color: var(--hit);
 			}
-			/* A rule-separated index, not a grid of cards. */
+			h1 {
+				margin-bottom: 3rem;
+			}
 			ul {
-				list-style-type: none;
+				list-style: none;
 				margin: 0;
 				padding: 0;
-				display: grid;
-				gap: 1.25rem;
+				border-top: 1px solid var(--line);
 			}
-			ul li.sys {
-				padding: 0.25rem 1.5rem;
-			}
-			ul li a {
+			li a {
 				display: flex;
 				flex-wrap: wrap;
-				align-items: baseline;
-				justify-content: space-between;
-				gap: 0.75rem;
-				padding: 1.1rem 0;
+				gap: 0.4rem 2rem;
+				padding: 1.75rem 0;
+				border-bottom: 1px solid var(--line);
 				text-decoration: none;
+			}
+			.date {
+				flex: 0 0 9rem;
+				margin: 0;
+			}
+			.text {
+				flex: 1 1 420px;
+				min-width: 0;
 			}
 			.title {
 				margin: 0;
-				color: var(--text-primary);
-				font-size: 1.4rem;
-				font-weight: 700;
-				letter-spacing: 0.01em;
+				font-size: 1.5rem;
+				font-weight: 600;
 				line-height: 1.25;
+				color: var(--text);
 			}
-			.date {
-				margin: 0;
-				color: var(--text-muted);
-				font-size: 11px;
-				font-weight: 500;
-				letter-spacing: 0.08em;
-				text-transform: uppercase;
-				white-space: nowrap;
+			.desc {
+				margin: 0.5rem 0 0;
+				font-size: 15px;
+				color: var(--sec);
 			}
-			ul li a:hover .title {
-				color: var(--accent);
-				text-shadow: var(--text-glow);
+			li a:hover .title {
+				color: var(--hit);
 			}
 		</style>
 	</head>
@@ -67,24 +67,26 @@ const posts = (await getCollection('blog')).sort(
 		<Header />
 		<main>
 			<div class="measure">
+				<p class="label lede-label">Transmissions · {String(posts.length).padStart(2, '0')}</p>
 				<h1>Writing</h1>
 			</div>
-			<section>
-				<ul>
-					{
-						posts.map((post, i) => (
-							<li class="sys" style={`--i:${i}`} data-tilt>
-								<a href={`/blog/${post.id}/`}>
+			<ul>
+				{
+					posts.map((post) => (
+						<li>
+							<a href={`/blog/${post.id}/`}>
+								<p class="label date">
+									<FormattedDate date={post.data.pubDate} />
+								</p>
+								<div class="text">
 									<h2 class="title">{post.data.title}</h2>
-									<p class="date">
-										<FormattedDate date={post.data.pubDate} />
-									</p>
-								</a>
-							</li>
-						))
-					}
-				</ul>
-			</section>
+									<p class="desc">{post.data.description}</p>
+								</div>
+							</a>
+						</li>
+					))
+				}
+			</ul>
 		</main>
 		<Footer />
 	</body>

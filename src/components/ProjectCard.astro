@@ -1,0 +1,195 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ShotBoard from './ShotBoard.astro';
+
+interface Props {
+	entry: CollectionEntry<'projects'>;
+	/** 1-based position in the ordered list; shown as CONTACT 01. */
+	n: number;
+	/** Projects page: show `detail`. Home: show `miss` as its own block instead. */
+	full?: boolean;
+}
+
+const { entry, n, full = false } = Astro.props;
+const { title, blurb, detail, stack, links, metric, metricLabel, miss } = entry.data;
+const nn = String(n).padStart(2, '0');
+const isExternal = (href: string) => href.startsWith('http');
+// The live game gets a playable teaser, on the projects page only.
+const board = full && entry.id === 'battleship-over-websocket';
+---
+
+<article class:list={['card', { 'has-board': board }]} id={entry.id}>
+	<div class="col">
+		<div class="top">
+			<div class="main">
+				<p class="label">
+					<span class="hit">Contact {nn}</span>
+					{miss && <span class="miss-tag"> · ✕ miss logged</span>}
+				</p>
+				<h3 class="display title">{title}</h3>
+				<p class="blurb">{blurb}</p>
+				{full && <p class="detail">{detail}</p>}
+			</div>
+			{
+				metric && (
+					<div class="metric">
+						<p class="display num">{metric}</p>
+						{metricLabel && <p class="label">{metricLabel}</p>}
+					</div>
+				)
+			}
+		</div>
+
+		{
+			!full && miss && (
+				<div class="miss">
+					<p class="label">✕ Miss</p>
+					<p>{miss}</p>
+				</div>
+			)
+		}
+
+		<ul class="stack" aria-label="Stack">
+			{stack.map((t) => <li>{t}</li>)}
+		</ul>
+
+		<p class="links">
+			{
+				links.map((link) => (
+					<a
+						href={link.href}
+						class:list={[link.primary ? 'btn primary' : 'plain']}
+						target={isExternal(link.href) ? '_blank' : undefined}
+						rel={isExternal(link.href) ? 'noopener' : undefined}
+					>
+						{link.label}
+						{isExternal(link.href) ? ' ↗' : ' →'}
+					</a>
+				))
+			}
+		</p>
+	</div>
+	{board && <ShotBoard />}
+</article>
+
+<style>
+	.card {
+		border: 1px solid var(--line);
+		background: var(--panel);
+		padding: clamp(1.25rem, 3vw, 2.5rem);
+		scroll-margin-top: 5rem;
+	}
+	.has-board {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2.5rem 3.5rem;
+	}
+	.col {
+		flex: 1 1 420px;
+		min-width: 0;
+	}
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 1.5rem 3rem;
+	}
+	.main {
+		flex: 1 1 420px;
+		min-width: 0;
+	}
+	.label {
+		margin: 0;
+	}
+	.hit {
+		color: var(--hit);
+	}
+	.miss-tag {
+		color: var(--miss);
+	}
+	.title {
+		margin: 0.4rem 0 0;
+		font-size: clamp(2.2rem, 4vw, 3.2rem);
+	}
+	.blurb {
+		margin: 0.9rem 0 0;
+		color: var(--text);
+		max-width: var(--measure);
+	}
+	.detail {
+		margin: 0.9rem 0 0;
+		font-size: 15px;
+		color: var(--sec);
+		max-width: var(--measure);
+	}
+	.metric {
+		flex: 0 1 auto;
+		text-align: right;
+		max-width: 100%;
+	}
+	.metric .num {
+		margin: 0;
+		font-size: clamp(3.5rem, 7vw, 5.5rem);
+		color: var(--hit);
+		overflow-wrap: anywhere;
+	}
+	.metric .label {
+		margin-top: 0.3rem;
+		font-size: 12px;
+	}
+	.miss {
+		margin-top: 1.75rem;
+		padding-top: 0.75rem;
+		border-top: 2px solid var(--miss);
+		max-width: var(--measure);
+	}
+	.miss .label {
+		color: var(--miss);
+		font-size: 12px;
+		margin-bottom: 0.25rem;
+	}
+	.miss p:last-child {
+		margin: 0;
+		color: var(--body);
+	}
+	.stack {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		list-style: none;
+		margin: 1.75rem 0 0;
+		padding: 0;
+	}
+	.stack li {
+		padding: 0.2em 0.65em;
+		border: 1px solid var(--line-strong);
+		font-family: var(--font-mono);
+		font-size: 12px;
+		color: var(--sec);
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.75rem;
+		margin: 1.25rem 0 0;
+	}
+	.links .plain {
+		font-family: var(--font-mono);
+		font-size: 14px;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		padding: 0.6rem 0;
+	}
+	/* Beside the shot board the column is too narrow for the number to sit right of
+	   the text; it wraps under it, where right-aligned reads as stray. */
+	.has-board .metric {
+		text-align: left;
+	}
+	@media (max-width: 640px) {
+		.metric {
+			text-align: left;
+		}
+	}
+</style>

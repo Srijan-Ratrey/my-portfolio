@@ -10,6 +10,9 @@ detail: >-
   Tracks 45 players at a track continuity of 1.00 and an average track length of 126.5 frames;
   identity preservation across re-entries is the weak point at 0.32, which the repo reports
   rather than hides.
+metric: '1.00'
+metricLabel: 'track continuity'
+miss: 'Identity preservation across re-entries is the weak point at 0.32, which the repo reports rather than hides.'
 stack:
   - 'Python'
   - 'YOLOv11'

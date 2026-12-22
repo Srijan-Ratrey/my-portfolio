@@ -63,11 +63,30 @@ collections:
         label: Detail
         widget: text
         hint: The dimmer paragraph below the blurb. Results and limitations go here.
+      - name: metric
+        label: Headline number
+        widget: string
+        required: false
+        hint: >-
+          The one number this project comes down to, e.g. 0.78 or ₹112,750. Shown large
+          on the card and as its tag on the home-page scope.
+      - name: metricLabel
+        label: Headline number — what it measures
+        widget: string
+        required: false
+        hint: Short, e.g. "Water IoU". Shown under the number.
+      - name: miss
+        label: Documented failure
+        widget: text
+        required: false
+        hint: >-
+          What didn't work, in a sentence or two. Puts a ✕ on the scope and an entry in
+          the home page's miss log. Leave blank if there isn't one.
       - name: stack
         label: Stack
         widget: list
         field: { name: item, label: Technology, widget: string }
-        hint: Rendered as the square tags.
+        hint: Rendered as the tags.
       - name: links
         label: Links
         widget: list
